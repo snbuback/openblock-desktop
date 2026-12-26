@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "bytes": "^3.1.2",
-    "openblock-link": "^0.2.0-prerelease.20250608112023",
+    "openblock-link": "github:snbuback/openblock-link#527798bff3398b026f44648413e9bbb1e7f5798b",
     "openblock-resource": "^0.2.0-prerelease.20250302101433",
     "source-map-support": "^0.5.19"
   },
@@ -82,7 +82,7 @@
     "monaco-editor-webpack-plugin": "^1.7.0",
     "nets": "^3.2.0",
     "node-abort-controller": "^3.0.1",
-    "openblock-gui": "github:openblockcc/openblock-gui#openblock-desktop-v2.6.3",
+    "openblock-gui": "github:snbuback/openblock-gui#67d1634a90f610ea2f06048d07d8ae6c0fd71b95",
     "openblock-l10n": "^3.15.20250608130541",
     "openblock-parse-release-message": "0.0.4",
     "postcss-import": "^12.0.1",

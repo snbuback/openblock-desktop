@@ -17,6 +17,9 @@ OpenBlock as a standalone desktop application.
 
 Visit the wiki: [https://wiki.openblock.cc](https://wiki.openblock.cc)
 
+ESP32 / ESP32-S3 MicroPython boards can also be programmed over WiFi with
+WebREPL: see [doc/webrepl.md](doc/webrepl.md).
+
 ## Join chat
 
 - Gitter: [https://gitter.im/openblockcc/community](https://gitter.im/openblockcc/community?utm_source=share-link&utm_medium=link&utm_campaign=share-link)

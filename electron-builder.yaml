@@ -5,6 +5,7 @@ extraFiles: ['LICENSE', 'LICENSE.ScratchFoundation', 'TRADEMARK', "tools", "exte
 
 appId: openblock.cc.openblock-desktop
 productName: "OpenBlockDesktop"
+afterPack: scripts/afterPack.js
 publish:
   - provider: github
 artifactName: "OpenBlock-Desktop_v${version}_${os}_${arch}.${ext}"
@@ -25,6 +26,8 @@ mac:
         This app requires camera access when using the video sensing blocks.
     NSMicrophoneUsageDescription: >-
         This app requires microphone access when recording sounds or detecting loudness.
+    NSLocalNetworkUsageDescription: >-
+        OpenBlock Desktop connects to microcontroller boards and other devices on your local network.
   gatekeeperAssess: true
   hardenedRuntime: true
   icon: buildResources/OpenBlockDesktop.icns
