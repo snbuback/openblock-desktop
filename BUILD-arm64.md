@@ -166,6 +166,13 @@ npm run doBuild -- --mode=dist
 
 This invokes `scripts/electron-builder-wrapper.js`, which on macOS builds the
 `dmg` target (MAS targets are skipped without a provisioning profile).
+`scripts/afterPack.js` also rewrites the main launcher's `LC_UUID` before
+signing. The new UUID is derived from the bundle ID and each slice's CPU
+type/subtype, so it is unique to OpenBlock Desktop but stable across rebuilds
+and product-name changes. This is required because Electron's stock launcher
+UUID is shared by every app on the same Electron release, which can make
+macOS apply another Electron app's Local Network allow/deny decision. Do not
+remove this patch or move it after signing/DMG creation.
 
 You should see `arch=arm64` throughout, e.g.:
 
@@ -179,6 +186,11 @@ You should see `arch=arm64` throughout, e.g.:
 # Electron main binary is arm64
 file dist/mac-arm64/OpenBlockDesktop.app/Contents/MacOS/OpenBlockDesktop
 # → Mach-O 64-bit executable arm64
+
+# Launcher UUID is app-specific, not Electron's shared stock UUID
+otool -l dist/mac-arm64/OpenBlockDesktop.app/Contents/MacOS/OpenBlockDesktop | grep -A 3 LC_UUID
+otool -l node_modules/electron/dist/Electron.app/Contents/MacOS/Electron | grep -A 3 LC_UUID
+# → the two UUID values must differ; a second afterPack pass changes nothing
 
 # Serialport native module is universal (contains arm64)
 file dist/mac-arm64/OpenBlockDesktop.app/Contents/Resources/app.asar.unpacked/node_modules/@serialport/bindings-cpp/build/Release/bindings.node
@@ -228,12 +240,15 @@ in `~/Library/Application Support/OpenBlockDesktop`.
 ## Notes / caveats
 
 - **Ad-hoc signed, not notarized:** electron-builder skips its signing step
-  (`--c.mac.identity=null`), then `scripts/afterPack.js` signs the bundle as
+  (`--c.mac.identity=null`), then `scripts/afterPack.js` assigns an
+  app-specific launcher `LC_UUID` and signs the bundle as
   `openblock.cc.openblock-desktop` so Finder and Local Network Privacy work.
-  No Developer ID signature or notarization is applied. A locally built/copied
-  app runs fine on this machine; if you ever distribute the DMG, recipients
-  will need to bypass Gatekeeper (right-click → Open) or you must sign +
-  notarize with a Developer ID.
+  The UUID is derived from the bundle ID and CPU type/subtype, avoiding the
+  stock Electron UUID shared by other apps while remaining stable across
+  updates. No Developer ID signature or notarization is applied. A locally
+  built/copied app runs fine on this machine; if you ever distribute the DMG,
+  recipients will need to bypass Gatekeeper (right-click → Open) or you must
+  sign + notarize with a Developer ID.
 - **No dependency upgrades** were made (per project decision): Electron
   15.5.7, electron-builder 26, webpack 4 — exactly the "recommended setup".
 - **Node 16 is required** for `npm ci`/`compile`; newer Node (18+) will likely
@@ -253,5 +268,5 @@ in `~/Library/Application Support/OpenBlockDesktop`.
 | `zsh: killed` / OpenSSL errors during `npm run compile` | wrong Node version — use Node 16.20.2 (`nvm use 16.20.2`) |
 | `Bad CPU type in executable` when launching tools | Rosetta missing → `softwareupdate --install-rosetta --agree-to-license` |
 | Serial devices not listed | macOS may need the drivers from the "Install driver" flow, or grant permissions; check with `ls /dev/tty.*` |
-| Finder launch cannot connect to a LAN board (`EHOSTUNREACH` / `NECP`) | rebuild with the current `scripts/afterPack.js`; verify the `openblock.cc.openblock-desktop` signature and `NSLocalNetworkUsageDescription`, then allow Local Network access if prompted |
+| Finder launch cannot connect to a LAN board (`EHOSTUNREACH` / `NECP`) | rebuild with the current `scripts/afterPack.js`; verify the app-specific launcher `LC_UUID`, the `openblock.cc.openblock-desktop` signature and `NSLocalNetworkUsageDescription`, then allow Local Network access if prompted |
 | Packaging tries to sign / notarize and fails | ensure `CSC_IDENTITY_AUTO_DISCOVERY=false` is set (the wrapper sets `--c.mac.identity=null` in `dist` mode) |

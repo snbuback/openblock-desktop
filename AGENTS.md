@@ -14,7 +14,26 @@ Notes for AI agents working in this repo (OpenBlock Desktop v2.6.3). Full arm64 
 - `npm start` — dev run.
 - `npm run fetch:all` — downloads GBs of runtime resources (drivers, external-resources, firmwares, tools 7z bundle, static git clone). Required on a clean checkout; skip it when the resources are already present.
 - `npm run doBuild -- --mode=dist` — package `.app` + `.dmg` from the already-compiled `dist/` and already-fetched `tools/`.
-- `npm run test:lint` — eslint over `src`/`scripts`; the only check, there are no unit tests.
+- `npm run doBuild -- --mode=dir` — rebuild only the unpacked `.app` from the already-compiled `dist/` and already-fetched resources.
+- `npm test` — eslint over `src`/`scripts`, Mach-O UUID/afterPack tests, and the Dadablock resource/generator tests. `npm run test:after-pack` checks thin/universal UUID patching; `npm run test:dadablock` runs the generator and Python `ast.parse` checks and requires `python3` on PATH.
+
+## Required application rebuild
+
+- **User requirement: always rebuild the packaged application after implementing changes.** Do not stop at `npm run compile`, tests, or a dev run. The expected application is `/Users/snbuback/Projects/openblock-desktop/dist/mac-arm64/OpenBlockDesktop.app`.
+- When resources are already present, rebuild the `.app` on macOS arm64 with:
+
+  ```sh
+  export PATH=/Users/snbuback/.nvm/versions/node/v16.20.2/bin:$PATH
+  export NODE_ENV=production
+  export NODE_OPTIONS=--max_old_space_size=4096
+  export CSC_IDENTITY_AUTO_DISCOVERY=false
+  npm run compile
+  npm run doBuild -- --mode=dir
+  ```
+
+- Use `--mode=dist` instead when a `.dmg` is also required. Do not use `npm run dist`; see the clean/fetch warning below.
+- After changing `buildResources/external-resources/`, run `npm run resources:overlay` before packaging so `external-resources/` contains the changes. `npm run fetch:exts` also applies the overlay after downloading.
+- Verify the rebuilt app, not only `dist/` webpack output. For Dadablock changes, confirm that `Contents/external-resources/devices/dadablock/` and all ten `Contents/external-resources/extensions/dadablock*/` directories exist in the packaged app, then run `codesign --verify --deep --strict dist/mac-arm64/OpenBlockDesktop.app`. Also run `otool -l dist/mac-arm64/OpenBlockDesktop.app/Contents/MacOS/OpenBlockDesktop | grep -A 3 LC_UUID` and confirm the launcher UUID is app-specific, not Electron's shared stock UUID.
 
 ## Critical gotchas (macOS arm64)
 
@@ -22,8 +41,8 @@ Notes for AI agents working in this repo (OpenBlock Desktop v2.6.3). Full arm64 
 - **Re-run `scripts/fix-tools-python-libintl.sh` after any `fetch:tools`/`fetch:all`**: the bundled x64 `tools/Python` (micro:bit MicroPython flashing) hard-references `/usr/local/opt/gettext/lib/libintl.8.dylib` from the build machine and crashes on load without the fix. Script is idempotent.
 - `tools/` is **x86_64-only** (upstream publishes no arm64 bundle): arduino-cli, esptool, xtensa/riscv gcc and Python all run under Rosetta. Electron + serialport native module are arm64-native. Rosetta is a hard prerequisite.
 - `tools/Arduino/packages/esp32/tools/xtensa-esp32-elf-gcc/` and `.../tools/python3/` extract as **empty placeholder dirs — this is normal** (also inside the upstream 7z). ESP32 platform 3.1.3 uses `esp-x32`/`esp-rv32` toolchains instead. Don't try to "fix" them.
-- macOS packaging uses no Developer ID identity: `scripts/electron-builder-wrapper.js` passes `--c.mac.identity=null` in dist mode and skips `mas` targets. `scripts/afterPack.js` removes AppleDouble metadata and ad-hoc signs with `openblock.cc.openblock-desktop` before DMG creation so Local Network Privacy works from Finder. Set `CSC_IDENTITY_AUTO_DISCOVERY=false`; real `CSC_LINK`/`CSC_NAME` certificates are not overridden.
-- **Keep `afterPack: scripts/afterPack.js` and `NSLocalNetworkUsageDescription` in `electron-builder.yaml`.** Finder/Launch Services launches are subject to macOS Local Network Privacy; CLI launches can inherit the terminal's working network context and hide this problem. A missing usage declaration or invalid bundle signature causes `EHOSTUNREACH` and kernel `reason: NECP` drops. The hook must run **before** DMG creation, not afterward.
+- macOS packaging uses no Developer ID identity: `scripts/electron-builder-wrapper.js` passes `--c.mac.identity=null` in dist mode and skips `mas` targets. `scripts/afterPack.js` removes AppleDouble metadata, assigns an app-specific launcher `LC_UUID` derived from the bundle ID and CPU type/subtype, then ad-hoc signs with `openblock.cc.openblock-desktop` before DMG creation so Local Network Privacy works from Finder. The UUID patch is required: Electron's stock launcher UUID is shared by every app on the same Electron release and can inherit another app's allow/deny decision. Set `CSC_IDENTITY_AUTO_DISCOVERY=false`; real `CSC_LINK`/`CSC_NAME` certificates are not overridden and electron-builder signs the patched binary afterward.
+- **Keep `afterPack: scripts/afterPack.js` and `NSLocalNetworkUsageDescription` in `electron-builder.yaml`.** Finder/Launch Services launches are subject to macOS Local Network Privacy; CLI launches can inherit the terminal's working network context and hide this problem. A missing usage declaration, shared launcher UUID, or invalid bundle signature causes `EHOSTUNREACH` and kernel `reason: NECP` drops. The UUID patch and signing hook must run **before** DMG creation, not afterward. Do not remove the UUID patch or replace it with a post-DMG signing step.
 
 ## Architecture
 

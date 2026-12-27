@@ -18,7 +18,9 @@ OpenBlock as a standalone desktop application.
 Visit the wiki: [https://wiki.openblock.cc](https://wiki.openblock.cc)
 
 ESP32 / ESP32-S3 MicroPython boards can also be programmed over WiFi with
-WebREPL: see [doc/webrepl.md](doc/webrepl.md).
+WebREPL: see [doc/webrepl.md](doc/webrepl.md). The classic-ESP32 Dadablock
+board and its Hiwonder extensions are documented in
+[doc/dadablock.md](doc/dadablock.md).
 
 ## Join chat
 
